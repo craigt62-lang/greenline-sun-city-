@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#173d2a">
+<title>GreenLine – Sun City</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="GreenLine">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<style>
+:root{--green:#173d2a;--green2:#28613f;--lime:#d7edbd;--ink:#18251d;--muted:#64736a;--paper:#f4f7f3;--white:#fff;--line:#dce5dc}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{background:var(--green);color:white;padding:22px 18px 18px;padding-top:calc(22px + env(safe-area-inset-top))}
+header .eyebrow{font-size:11px;letter-spacing:1.7px;opacity:.78;font-weight:700}
+h1{font-size:28px;margin:5px 0 3px;letter-spacing:-.5px}header p{margin:0;color:#d7e6d9;font-size:13px}
+main{max-width:620px;margin:auto;padding:16px 14px 40px}
+.card{background:white;border:1px solid var(--line);border-radius:17px;padding:16px;margin:0 0 13px;box-shadow:0 2px 8px #193b2510}
+h2{font-size:16px;margin:0 0 12px}.sub{color:var(--muted);font-size:13px;line-height:1.45;margin:-5px 0 12px}
+label{display:block;font-size:13px;font-weight:650;margin:12px 0 7px}
+input[type=text],input[type=number]{width:100%;padding:12px;border:1px solid #cbd8cc;border-radius:10px;font:inherit;background:#fff;color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--green2)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.green-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;margin:10px 0 14px}.green-pick{border:1px solid #cbd8cc;background:#fff;color:var(--green);border-radius:9px;padding:10px 2px;font-weight:750}.green-pick.active{background:var(--green);color:#fff;border-color:var(--green)}
+button{font:inherit;cursor:pointer}
+.dir{border:1px solid #cbd8cc;background:#fff;border-radius:10px;padding:12px 4px;font-weight:700;color:var(--green)}
+.dir.active{background:var(--green);border-color:var(--green);color:#fff}
+.gauge{background:#edf4ec;border-radius:14px;padding:12px;text-align:center}
+svg{max-width:100%;height:auto}
+.big{font-size:30px;font-weight:800;color:var(--green2);font-variant-numeric:tabular-nums}
+.small{font-size:12px;color:var(--muted)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.value{font-weight:750;font-variant-numeric:tabular-nums}
+.primary{background:var(--green);color:#fff;border:0;border-radius:11px;padding:13px 16px;width:100%;font-weight:700}
+.secondary{background:#edf4ec;color:var(--green);border:1px solid #cbd8cc;border-radius:11px;padding:11px 14px;font-weight:650}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.note{font-size:12px;color:var(--muted);line-height:1.5}
+.status{background:#fff8e6;border:1px solid #f0dfaa;border-radius:11px;padding:11px;font-size:12px;line-height:1.45}
+.surface-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.surface-tab{border:1px solid #cbd8cc;background:#fff;color:var(--green);border-radius:10px;padding:11px 6px;font-weight:750}.surface-tab.active{background:var(--green);color:#fff;border-color:var(--green)}.asset-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;margin:10px 0 14px}.asset-pick{border:1px solid #cbd8cc;background:#fff;color:var(--green);border-radius:9px;padding:9px 2px;font-weight:750;font-size:13px}.asset-pick.active{background:var(--green);color:#fff;border-color:var(--green)}.cleanrow{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#edf4ec;border-radius:12px;padding:12px}.cleanrow strong{display:block;font-size:14px}.cleanrow span{display:block;font-size:12px;color:var(--muted);margin-top:3px}.switch{width:48px;height:28px;flex:0 0 auto;accent-color:var(--green2)}
+footer{text-align:center;color:#718077;font-size:11px;padding:8px 18px 28px}
+</style>
+<style>#sunCityMap{width:100%;flex:1;min-height:240px;border:1px solid #cbd8cc;border-radius:12px;background:#eaf0e6;z-index:1}.map-status{font-size:12px;color:#53645a;text-align:center;min-height:18px}.leaflet-container{font:13px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}</style>
+</head>
+<body>
+<header>
+  <div class="eyebrow">SUN CITY COUNTRY CLUB</div>
+  <h1>GreenLine</h1>
+  <p>Greens, fairways and tee-box mowing direction guide</p>
+</header>
+<main>
+  <section class="card">
+    <h2>1 · Green and reference</h2>
+    <p class="sub">The 150-metre marker is the common 12 o’clock reference for all 18 greens. Select a green below and enter its individual bearing towards that marker.</p>
+    <label>Select green</label>
+    <div class="green-grid" id="greenPicker" aria-label="Select one of 18 greens">
+      <button class="green-pick active" type="button" data-green="1">1</button><button class="green-pick" type="button" data-green="2">2</button><button class="green-pick" type="button" data-green="3">3</button><button class="green-pick" type="button" data-green="4">4</button><button class="green-pick" type="button" data-green="5">5</button><button class="green-pick" type="button" data-green="6">6</button><button class="green-pick" type="button" data-green="7">7</button><button class="green-pick" type="button" data-green="8">8</button><button class="green-pick" type="button" data-green="9">9</button><button class="green-pick" type="button" data-green="10">10</button><button class="green-pick" type="button" data-green="11">11</button><button class="green-pick" type="button" data-green="12">12</button><button class="green-pick" type="button" data-green="13">13</button><button class="green-pick" type="button" data-green="14">14</button><button class="green-pick" type="button" data-green="15">15</button><button class="green-pick" type="button" data-green="16">16</button><button class="green-pick" type="button" data-green="17">17</button><button class="green-pick" type="button" data-green="18">18</button>
+    </div>
+    <label for="green">Selected green</label>
+    <input id="green" type="text" value="Green 1" readonly>
+    <label for="bearing">Bearing from the green towards the 150m marker (degrees)</label>
+    <div class="row"><span class="small">North = 0° · East = 90°</span><span class="value" id="bearingValue">000°</span></div>
+    <input id="bearing" type="range" min="0" max="359" value="0">
+    <div class="actions">
+      <button class="secondary" id="compassBtn" type="button">Use phone compass</button>
+      <button class="secondary" id="saveGreen" type="button">Save this green</button>
+    </div>
+    <p class="note" id="compassStatus">Compass support varies by iPhone/browser. Confirm the bearing in the field before mowing.</p>
+  </section>
+
+  <section class="card" id="courseMap">
+    <h2>2 · Sun City course map</h2>
+    <p class="sub">View the mapped 18-hole layout without leaving your mowing setup.</p>
+    <button class="primary" id="showCourseMap" type="button">View Sun City course map</button>
+    <p class="note" style="margin-top:9px">The map opens over this screen. Close it to return to the same green and mowing settings.</p>
+    <p class="note">Course layout data: OpenStreetMap contributors (ODbL). Mapped outlines are a reference, not surveyed mowing boundaries.</p>
+  </section>
+
+  <div id="courseMapOverlay" aria-hidden="true" style="display:none;position:fixed;inset:0;z-index:9999;background:#f4f7f3;padding:calc(10px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom));">
+    <div style="height:100%;max-width:900px;margin:auto;display:flex;flex-direction:column;gap:8px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:#173d2a;color:#fff;padding:11px 12px;border-radius:12px;">
+        <strong>Sun City · Course map</strong>
+        <button id="closeCourseMap" type="button" style="background:#fff;color:#173d2a;border:0;border-radius:9px;padding:9px 12px;font-weight:750;">Back to mowing ✕</button>
+      </div>
+      <div id="sunCityMap" role="application" aria-label="Sun City Country Club mapped course layout"></div>
+      <div class="map-status" id="mapStatus">Course map loads from OpenStreetMap when opened. Internet connection required.</div>
+      <div style="font-size:11px;color:#64736a;text-align:center;">Map data © OpenStreetMap contributors · ODbL. Outlines are mapped references, not surveyed mowing boundaries.</div>
+    </div>
+  </div>
+
+  <section class="card">
+    <h2>3 · Choose mowing direction</h2>
+    <p class="sub">Choose the clock-face direction set by the greenkeeping team.</p>
+    <div class="grid" id="directions">
+      <button class="dir active" data-dir="7–1">7–1</button>
+      <button class="dir" data-dir="8–2">8–2</button>
+      <button class="dir" data-dir="9–3">9–3</button>
+      <button class="dir" data-dir="10–4">10–4</button>
+      <button class="dir" data-dir="11–5">11–5</button>
+      <button class="dir" data-dir="12–6">12–6</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>4 · Clean-up cut</h2>
+    <p class="sub">Add one separate perimeter clean-up lap after the main mowing pattern.</p>
+    <div class="cleanrow">
+      <div><strong>One anti-clockwise clean-up lap</strong><span id="cleanupStatus">Included · one perimeter lap anti-clockwise</span></div>
+      <input class="switch" id="cleanup" type="checkbox" checked aria-label="Include one anti-clockwise clean-up lap">
+    </div>
+    <p class="note">This is recorded as a separate edge-following lap. It does not change the selected clock-face mowing direction or pass spacing.</p>
+  </section>
+
+  <section class="card">
+    <h2>5 · Direction to follow</h2>
+    <div class="gauge">
+      <svg viewBox="0 0 300 250" role="img" aria-label="Clock-style mowing direction diagram">
+        <circle cx="150" cy="124" r="91" fill="#397b45" stroke="#9ab99b" stroke-width="2"/>
+        <circle cx="150" cy="124" r="67" fill="none" stroke="#ffffff" stroke-opacity=".22" stroke-dasharray="3 5"/>
+        <g id="ticks"></g>
+        <line id="reference" x1="150" y1="124" x2="150" y2="33" stroke="#f5d85c" stroke-width="2.5" stroke-dasharray="5 5"/>
+        <line id="mowLine" x1="76" y1="167" x2="224" y2="81" stroke="white" stroke-width="6" stroke-linecap="round"/>
+        <circle cx="150" cy="124" r="5" fill="white"/>
+        <text x="150" y="18" text-anchor="middle" font-size="11" fill="currentColor">150m / 12</text>
+        <text x="150" y="244" text-anchor="middle" font-size="11" fill="currentColor">6</text>
+      </svg>
+      <div class="small">Selected clock direction</div>
+      <div class="big" id="heading">030°</div>
+      <div class="small">Calculated compass heading · clockwise from north</div>
+    </div>
+    <p class="note">The yellow dashed line is the 150m reference. The white line shows the selected mowing direction.</p>
+  </section>
+
+  <section class="card">
+    <h2>6 · Triplex pass spacing</h2>
+    <p class="sub">The mower width is a placeholder until you can measure the actual John Deere cutting width.</p>
+    <div class="row"><label for="width">Cutting width</label><span class="value" id="widthValue">1.80 m</span></div>
+    <input id="width" type="range" min="1" max="2.5" step=".05" value="1.8">
+    <div class="row"><label for="overlap">Overlap</label><span class="value" id="overlapValue">0.10 m</span></div>
+    <input id="overlap" type="range" min="0" max=".4" step=".05" value=".1">
+    <div class="gauge">
+      <div class="small">Suggested distance between pass centre-lines</div>
+      <div class="big" id="spacing">1.70 m</div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>7 · Save or share your setup</h2>
+    <div class="actions">
+      <button class="primary" id="saveSetup" type="button">Save setup</button>
+      <button class="secondary" id="copySetup" type="button">Copy settings</button>
+    </div>
+    <p class="note" id="savedStatus">Saved setups stay in this browser on this iPhone.</p>
+  </section>
+
+  <section class="card" id="otherSurfaces">
+    <h2>8 · Fairways and tee boxes</h2>
+    <p class="sub">Separate settings for the mapped fairway zones and tee areas. These do not alter your 18 green settings.</p>
+    <div class="surface-tabs" role="group" aria-label="Choose surface type">
+      <button class="surface-tab active" id="fairwayTab" type="button">Fairways · 21 zones</button>
+      <button class="surface-tab" id="teeTab" type="button">Tee boxes · 48 areas</button>
+    </div>
+    <label id="assetLabel">Select fairway zone</label>
+    <div class="asset-grid" id="assetPicker"></div>
+    <label for="assetDirection">Mowing direction</label>
+    <div class="grid" id="assetDirections">
+      <button class="dir active" data-asset-dir="7–1" type="button">7–1</button><button class="dir" data-asset-dir="8–2" type="button">8–2</button><button class="dir" data-asset-dir="9–3" type="button">9–3</button><button class="dir" data-asset-dir="10–4" type="button">10–4</button><button class="dir" data-asset-dir="11–5" type="button">11–5</button><button class="dir" data-asset-dir="12–6" type="button">12–6</button>
+    </div>
+    <label for="assetWidth">Cutting width</label>
+    <div class="row"><span class="small">Mower width</span><span class="value" id="assetWidthValue">1.80 m</span></div>
+    <input id="assetWidth" type="range" min="1" max="2.5" step=".05" value="1.8">
+    <label for="assetOverlap">Overlap</label>
+    <div class="row"><span class="small">Overlap between passes</span><span class="value" id="assetOverlapValue">0.10 m</span></div>
+    <input id="assetOverlap" type="range" min="0" max=".4" step=".05" value=".1">
+    <div class="gauge"><div class="small">Pass centre-line spacing</div><div class="big" id="assetSpacing">1.70 m</div></div>
+    <div class="cleanrow" style="margin-top:12px"><div><strong>Anti-clockwise perimeter clean-up</strong><span id="assetCleanupStatus">Included · one perimeter lap</span></div><input class="switch" id="assetCleanup" type="checkbox" checked aria-label="Include anti-clockwise clean-up lap"></div>
+    <div class="actions" style="margin-top:12px"><button class="primary" id="saveAsset" type="button">Save this area</button><button class="secondary" id="copyAsset" type="button">Copy area settings</button></div>
+    <p class="note" id="assetSavedStatus">Each fairway zone and tee area saves independently on this device. The numbered areas are planning slots, not surveyed boundary drawings.</p>
+  </section>
+
+  <div class="status"><strong>Important – guidance only:</strong> This first standalone version calculates a direction from a manually entered reference bearing. It does not yet provide live GPS tracking or precision parallel guidance. Standard iPhone GPS/compass accuracy is not sufficient to guarantee exact greens-mowing lines. Verify the direction with your supervisor and field markings before mowing.</div>
+</main>
+<footer>GreenLine · Sun City · Greens, Fairways & Tee Boxes · OpenStreetMap reference map</footer>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+const $=id=>document.getElementById(id);
+const directionOffsets={"7–1":30,"8–2":60,"9–3":90,"10–4":120,"11–5":150,"12–6":0};
+let direction="7–1";
+let selectedGreen=1;
+function readGreenSettings(){return {bearing:Number($("bearing").value),direction,width:Number($("width").value),overlap:Number($("overlap").value),cleanup:$ ("cleanup").checked};}
+function storeSelectedGreen(){try{const all=JSON.parse(localStorage.getItem("greenline-18-greens")||"{}");all[selectedGreen]=readGreenSettings();localStorage.setItem("greenline-18-greens",JSON.stringify(all));}catch(e){}}
+function loadSelectedGreen(n){storeSelectedGreen();selectedGreen=n;$ ("green").value="Green "+n;let all={};try{all=JSON.parse(localStorage.getItem("greenline-18-greens")||"{}")}catch(e){}const v=all[n]||{};$ ("bearing").value=v.bearing??0;direction=v.direction||"7–1";$ ("width").value=v.width??1.8;$ ("overlap").value=v.overlap??.1;$ ("cleanup").checked=v.cleanup??true;document.querySelectorAll(".green-pick").forEach(b=>b.classList.toggle("active",Number(b.dataset.green)===n));document.querySelectorAll(".dir").forEach(b=>b.classList.toggle("active",b.dataset.dir===direction));update();}
+const tickGroup=$("ticks");
+for(let n=0;n<12;n++){
+ const a=n*Math.PI/6, x1=150+Math.sin(a)*82,y1=124-Math.cos(a)*82,x2=150+Math.sin(a)*89,y2=124-Math.cos(a)*89;
+ const line=document.createElementNS("http://www.w3.org/2000/svg","line");
+ line.setAttribute("x1",x1);line.setAttribute("y1",y1);line.setAttribute("x2",x2);line.setAttribute("y2",y2);line.setAttribute("stroke","white");line.setAttribute("stroke-width","2");tickGroup.appendChild(line);
+ const t=document.createElementNS("http://www.w3.org/2000/svg","text");
+ t.setAttribute("x",150+Math.sin(a)*104);t.setAttribute("y",124-Math.cos(a)*104+4);t.setAttribute("fill","currentColor");t.setAttribute("font-size","12");t.setAttribute("text-anchor","middle");t.textContent=n===0?12:n;tickGroup.appendChild(t);
+}
+function update(){
+ $("cleanupStatus").textContent=$("cleanup").checked?"Included · one perimeter lap anti-clockwise":"Not included in this mowing plan";
+ const b=Number($("bearing").value), off=directionOffsets[direction], h=(b+off)%360;
+ $("bearingValue").textContent=String(b).padStart(3,"0")+"°";
+ $("heading").textContent=String(h).padStart(3,"0")+"°";
+ const a=off*Math.PI/180, dx=Math.sin(a)*85,dy=Math.cos(a)*85;
+ $("mowLine").setAttribute("x1",150-dx);$("mowLine").setAttribute("y1",124+dy);
+ $("mowLine").setAttribute("x2",150+dx);$("mowLine").setAttribute("y2",124-dy);
+ $("widthValue").textContent=Number($("width").value).toFixed(2)+" m";
+ $("overlapValue").textContent=Number($("overlap").value).toFixed(2)+" m";
+ $("spacing").textContent=Math.max(0,Number($("width").value)-Number($("overlap").value)).toFixed(2)+" m";
+}
+function data(){return {green:"Green "+selectedGreen,bearing:Number($("bearing").value),direction,cleanupAntiClockwise:$("cleanup").checked,width:Number($("width").value),overlap:Number($("overlap").value),heading:(Number($("bearing").value)+directionOffsets[direction])%360};}
+function save(key,obj){try{localStorage.setItem(key,JSON.stringify(obj));return true}catch(e){return false}}
+$("bearing").addEventListener("input",()=>{update();storeSelectedGreen()});$("cleanup").addEventListener("change",()=>{update();storeSelectedGreen()});$("width").addEventListener("input",()=>{update();storeSelectedGreen()});$("overlap").addEventListener("input",()=>{update();storeSelectedGreen()});
+document.querySelectorAll(".green-pick").forEach(btn=>btn.addEventListener("click",()=>loadSelectedGreen(Number(btn.dataset.green))));
+document.querySelectorAll(".dir").forEach(btn=>btn.addEventListener("click",()=>{direction=btn.dataset.dir;document.querySelectorAll(".dir").forEach(b=>b.classList.toggle("active",b===btn));update();storeSelectedGreen()}));
+$("saveSetup").addEventListener("click",()=>{$("savedStatus").textContent=save("greenline-last-setup",data())?"Setup saved on this device.":"Could not save in this browser.";});
+$("saveGreen").addEventListener("click",()=>{storeSelectedGreen();$("savedStatus").textContent="Settings saved for Green "+selectedGreen+" using the 150m marker reference.";});
+$("copySetup").addEventListener("click",()=>{const d=data(),s=`GreenLine setup\nGreen: ${d.green}\n150m bearing: ${d.bearing}°\nDirection: ${d.direction}\nCalculated heading: ${d.heading}°\nMower width: ${d.width.toFixed(2)}m (placeholder)\nOverlap: ${d.overlap.toFixed(2)}m\nPass spacing: ${(d.width-d.overlap).toFixed(2)}m\nClean-up cut: ${d.cleanupAntiClockwise?"Anti-clockwise perimeter lap":"Not selected"}`;if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(s).then(()=>$("savedStatus").textContent="Settings copied.").catch(()=>$("savedStatus").textContent=s)}else $("savedStatus").textContent=s;});
+$("compassBtn").addEventListener("click",async()=>{
+ try{
+  if(typeof DeviceOrientationEvent!=="undefined"&&typeof DeviceOrientationEvent.requestPermission==="function"){
+   const permission=await DeviceOrientationEvent.requestPermission();
+   if(permission!=="granted")throw new Error("Compass permission was not granted.");
+  }
+  if(!("ondeviceorientationabsolute" in window)&&!("ondeviceorientation" in window))throw new Error("This browser does not expose compass readings.");
+  const handler=e=>{let h=null;if(typeof e.webkitCompassHeading==="number")h=e.webkitCompassHeading;else if(e.absolute&&typeof e.alpha==="number")h=(360-e.alpha)%360;if(h!==null){$("bearing").value=Math.round(h)%360;update();$("compassStatus").textContent="Live compass reading received. Point the phone towards the 150m marker and confirm the value.";window.removeEventListener("deviceorientation",handler);window.removeEventListener("deviceorientationabsolute",handler)}};
+  window.addEventListener("deviceorientation",handler);window.addEventListener("deviceorientationabsolute",handler);
+  $("compassStatus").textContent="Move the top of the iPhone towards the 150m marker and hold it level. Waiting for compass…";
+ }catch(err){$("compassStatus").textContent=err.message+" You can enter the bearing manually."; }
+});
+try{const old=JSON.parse(localStorage.getItem("greenline-last-setup")||"null");if(old){selectedGreen=Number(String(old.green||"Green 1").replace(/\D/g,""))||1;$("bearing").value=old.bearing||0;direction=old.direction||"7–1";$("width").value=old.width||1.8;$("overlap").value=old.overlap??.1;$("cleanup").checked=old.cleanupAntiClockwise??true;}}catch(e){}
+$("green").value="Green "+selectedGreen;document.querySelectorAll(".green-pick").forEach(b=>b.classList.toggle("active",Number(b.dataset.green)===selectedGreen));document.querySelectorAll(".dir").forEach(b=>b.classList.toggle("active",b.dataset.dir===direction));
+try{const all=JSON.parse(localStorage.getItem("greenline-18-greens")||"{}");const v=all[selectedGreen];if(v){$("bearing").value=v.bearing??0;direction=v.direction||direction;$("width").value=v.width??1.8;$("overlap").value=v.overlap??.1;$("cleanup").checked=v.cleanup??true;}}catch(e){}
+update();
+
+// Course map opens as an overlay; the mowing screen remains loaded underneath.
+const courseMapOverlay = $("courseMapOverlay");
+let sunCityLeafletMap=null, sunCityMapLoaded=false, sunCityMapLoading=false;
+function mapStatus(t){$("mapStatus").textContent=t;}
+function openCourseMap(){courseMapOverlay.style.display="block";courseMapOverlay.setAttribute("aria-hidden","false");document.body.style.overflow="hidden";setTimeout(loadSunCityMap,120);}
+function closeCourseMap(){courseMapOverlay.style.display="none";courseMapOverlay.setAttribute("aria-hidden","true");document.body.style.overflow="";}
+function loadScript(src){return new Promise((resolve,reject)=>{if(window.L)return resolve();const x=document.createElement('script');x.src=src;x.onload=resolve;x.onerror=()=>reject(new Error('Could not load map library'));document.head.appendChild(x);});}
+async function overpass(query){const endpoints=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.nchc.org.tw/api/interpreter'];let last;for(const endpoint of endpoints){try{const url=endpoint+'?data='+encodeURIComponent(query);const r=await fetch(url,{method:'GET'});if(!r.ok)throw new Error('Map data server returned '+r.status);return await r.json();}catch(e){last=e;}}throw last||new Error('Map data unavailable');}
+function featureLayer(el){const tags=el.tags||{},g=el.geometry||(el.members||[]).flatMap(m=>m.geometry||[]);if(!g||g.length<2)return null;const coords=g.map(pt=>[pt.lat,pt.lon]);const closed=coords.length>3&&coords[0][0]===coords.at(-1)[0]&&coords[0][1]===coords.at(-1)[1];const golf=tags.golf||'';let style={color:'#496b45',weight:2,opacity:.9};if(golf==='fairway')style={color:'#73a95d',weight:2,fillColor:'#9bc77d',fillOpacity:.55};else if(golf==='green')style={color:'#247b45',weight:2,fillColor:'#43a968',fillOpacity:.78};else if(golf==='tee')style={color:'#b58b35',weight:2,fillColor:'#e5c46c',fillOpacity:.8};else if(golf==='bunker')style={color:'#b59a65',weight:1,fillColor:'#ead9a8',fillOpacity:.9};else if(tags.natural==='water'||tags.waterway)style={color:'#5598bd',weight:2,fillColor:'#9bd0e7',fillOpacity:.65};else if(golf==='hole')style={color:'#fff',weight:2,dashArray:'5 6'};const layer=closed?L.polygon(coords,style):L.polyline(coords,style);const title=tags.name||tags.ref||(golf?('Golf '+golf):'Course feature');layer.bindPopup('<b>'+String(title).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))+'</b>');return layer;}
+async function loadSunCityMap(){
+ if(sunCityMapLoaded||sunCityMapLoading)return;
+ sunCityMapLoading=true;
+ mapStatus('Loading Sun City course map…');
+ try{
+  await loadScript('https://unpkg.com/leaflet@1.9.4/dist/leaflet.js');
+  if(!sunCityLeafletMap){
+   sunCityLeafletMap=L.map('sunCityMap',{zoomControl:true,preferCanvas:true});
+   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:20,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'}).addTo(sunCityLeafletMap);
+  }
+  // Fixed bounds around Sun City Country Club, Yanchep. Query mapped golf
+  // features directly; do not depend on a separate course-boundary lookup.
+  const south=-31.546, west=115.640, north=-31.524, east=115.665;
+  const box=[south,west,north,east].join(',');
+  const q='[out:json][timeout:60];(way["golf"]('+box+');relation["golf"]('+box+');way["natural"="water"]('+box+');way["waterway"]('+box+');node["golf"="tee"]('+box+'););out geom;';
+  const data=await overpass(q);
+  const group=L.featureGroup();
+  for(const el of (data.elements||[])){const layer=featureLayer(el);if(layer)group.addLayer(layer);}
+  if(group.getLayers().length){group.addTo(sunCityLeafletMap);}
+  sunCityLeafletMap.fitBounds([[south,west],[north,east]],{padding:[12,12]});
+  setTimeout(()=>sunCityLeafletMap.invalidateSize(),250);
+  sunCityMapLoaded=true;
+  mapStatus(group.getLayers().length?'Sun City course features loaded. Tap a feature for details.':'The map is available, but no mapped course outlines were returned.');
+ }catch(e){
+  mapStatus('The map service did not respond. Check your internet connection and tap the map button to try again.');
+  console.error('GreenLine map error:',e);
+ }finally{sunCityMapLoading=false;}
+}
+
+$("showCourseMap").addEventListener("click",openCourseMap);
+$("closeCourseMap").addEventListener("click",closeCourseMap);
+
+// Independent fairway-zone and tee-box settings
+let assetType='fairway', assetId=1, assetDirection='7–1';
+const assetCounts={fairway:21,tee:48};
+function assetKey(){return assetType+'-'+assetId;}
+function readAsset(){return {direction:assetDirection,width:Number($("assetWidth").value),overlap:Number($("assetOverlap").value),cleanup:$("assetCleanup").checked};}
+function saveCurrentAsset(){try{const all=JSON.parse(localStorage.getItem('greenline-surface-settings')||'{}');all[assetKey()]=readAsset();localStorage.setItem('greenline-surface-settings',JSON.stringify(all));return true}catch(e){return false}}
+function loadAsset(n,savePrevious=true){if(savePrevious)saveCurrentAsset();assetId=n;const all=(()=>{try{return JSON.parse(localStorage.getItem('greenline-surface-settings')||'{}')}catch(e){return {}}})();const v=all[assetKey()]||{};assetDirection=v.direction||'7–1';$('assetWidth').value=v.width??1.8;$('assetOverlap').value=v.overlap??.1;$('assetCleanup').checked=v.cleanup??true;renderAssets();updateAsset();}
+function renderAssets(){const box=$('assetPicker');box.innerHTML='';for(let n=1;n<=assetCounts[assetType];n++){const b=document.createElement('button');b.type='button';b.className='asset-pick'+(n===assetId?' active':'');b.textContent=n;b.addEventListener('click',()=>loadAsset(n));box.appendChild(b)}$('assetLabel').textContent=assetType==='fairway'?'Select fairway zone':'Select tee-box area';$('fairwayTab').classList.toggle('active',assetType==='fairway');$('teeTab').classList.toggle('active',assetType==='tee');}
+function updateAsset(){ $('assetWidthValue').textContent=Number($('assetWidth').value).toFixed(2)+' m';$('assetOverlapValue').textContent=Number($('assetOverlap').value).toFixed(2)+' m';$('assetSpacing').textContent=Math.max(0,Number($('assetWidth').value)-Number($('assetOverlap').value)).toFixed(2)+' m';$('assetCleanupStatus').textContent=$('assetCleanup').checked?'Included · one perimeter lap anti-clockwise':'Not included';document.querySelectorAll('[data-asset-dir]').forEach(b=>b.classList.toggle('active',b.dataset.assetDir===assetDirection));}
+$('fairwayTab').addEventListener('click',()=>{saveCurrentAsset();assetType='fairway';assetId=1;loadAsset(1,false)});
+$('teeTab').addEventListener('click',()=>{saveCurrentAsset();assetType='tee';assetId=1;loadAsset(1,false)});
+document.querySelectorAll('[data-asset-dir]').forEach(b=>b.addEventListener('click',()=>{assetDirection=b.dataset.assetDir;updateAsset();saveCurrentAsset()}));
+['assetWidth','assetOverlap'].forEach(id=>$(id).addEventListener('input',()=>{updateAsset();saveCurrentAsset()}));$('assetCleanup').addEventListener('change',()=>{updateAsset();saveCurrentAsset()});
+$('saveAsset').addEventListener('click',()=>{$('assetSavedStatus').textContent=saveCurrentAsset()?'Saved '+(assetType==='fairway'?'fairway zone ':'tee-box area ')+assetId+' on this device.':'Could not save in this browser.'});
+$('copyAsset').addEventListener('click',()=>{const d=readAsset(),name=(assetType==='fairway'?'Fairway zone ':'Tee-box area ')+assetId;const t=`GreenLine ${name}\nDirection: ${d.direction}\nMower width: ${d.width.toFixed(2)} m\nOverlap: ${d.overlap.toFixed(2)} m\nPass spacing: ${(d.width-d.overlap).toFixed(2)} m\nAnti-clockwise clean-up: ${d.cleanup?'Yes':'No'}`;if(navigator.clipboard?.writeText)navigator.clipboard.writeText(t).then(()=>$('assetSavedStatus').textContent='Area settings copied.').catch(()=>$('assetSavedStatus').textContent=t);else $('assetSavedStatus').textContent=t;});
+renderAssets();loadAsset(1);
+
+</script>
+</body>
+</html>
